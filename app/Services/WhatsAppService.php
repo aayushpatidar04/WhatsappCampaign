@@ -76,7 +76,7 @@ class WhatsAppService
                         $mediaId = $this->uploadMedia($account, $attachedFile);
                         if ($mediaId) {
                             $param = ['id' => $mediaId];
-                            $param['filename'] = $variables["1"];
+                            $param['filename'] = $attachedFile->original_filename ?? ($variables["1"] ?? 'attachment');
                             $headerComponent['parameters'][] = [
                                 'type' => $template->header_type,
                                 $template->header_type => $param,
