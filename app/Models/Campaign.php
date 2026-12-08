@@ -25,6 +25,10 @@ class Campaign extends Model
         'completed_at',
         'column_mapping',
         'country_code',
+        'common_attachment_path',
+        'common_attachment_filename',
+        'common_attachment_mime_type',
+        'common_attachment_size_bytes',
     ];
 
     protected $casts = [

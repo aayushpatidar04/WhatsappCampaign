@@ -165,6 +165,23 @@
                     </div>
                 </div>
 
+                {{-- Step 5: Common Attachment for All Users --}}
+                <div class="bg-purple-50 rounded-xl p-6 border border-purple-200">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-1"><i
+                            class="fas fa-file-alt text-purple-600 mr-2"></i>5. Common Attachment for All Users (Optional)</h3>
+                    <p class="text-sm text-gray-600 mb-3">Upload a single file (PDF, image, video, document) that will be
+                        sent to <strong>every user</strong> in this campaign. Use this when all recipients should
+                        receive the same file.</p>
+                    <p class="text-xs text-gray-500 mb-3">Supported: PDF, JPG, PNG, MP4, DOC, DOCX (max 50MB)</p>
+                    <div class="bg-white border-2 border-dashed border-purple-300 rounded-lg p-4 text-center">
+                        <input type="file" name="common_attachment"
+                            accept=".pdf,.jpg,.jpeg,.png,.mp4,.doc,.docx"
+                            class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100">
+                    </div>
+                    <p class="text-xs text-gray-500 mt-2"><i class="fas fa-info-circle mr-1"></i> If both per-user ZIP
+                        and common attachment are provided, per-user file takes priority for that specific number.</p>
+                </div>
+
                 <div class="flex gap-4 pt-2">
                     <button type="submit"
                         class="flex-1 bg-green-600 text-white py-3 px-6 rounded-lg font-semibold hover:bg-green-700 transition flex items-center justify-center gap-2 text-lg">

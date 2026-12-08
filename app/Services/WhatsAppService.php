@@ -42,6 +42,17 @@ class WhatsAppService
             // Look for a file matching this phone number in campaign_files
             $attachedFile = $campaign->files()->where('phone_number', $phoneNumber)->first();
         }
+        
+        // Fallback to common attachment for all users (if no per-user file found)
+        if (!$attachedFile && $campaign->common_attachment_path) {
+            // Create a mock file object for the common attachment
+            $attachedFile = (object) [
+                'stored_path'       => $campaign->common_attachment_path,
+                'original_filename' => $campaign->common_attachment_filename,
+                'mime_type'         => $campaign->common_attachment_mime_type,
+                'size_bytes'        => $campaign->common_attachment_size_bytes,
+            ];
+        }
 
         // Build template components
         $components = [];
