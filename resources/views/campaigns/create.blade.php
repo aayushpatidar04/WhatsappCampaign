@@ -178,6 +178,17 @@
                             accept=".pdf,.jpg,.jpeg,.png,.mp4,.doc,.docx"
                             class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100">
                     </div>
+                    
+                    <div class="mt-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Dynamic Filename Template (Optional)</label>
+                        <input type="text" name="common_attachment_filename_template" value="{{ old('common_attachment_filename_template') }}"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg"
+                            placeholder="e.g., {{name}}.pdf or {{name}}_{{order_id}}.pdf">
+                        <p class="text-xs text-gray-500 mt-1">Use Excel column names (case-insensitive) wrapped in {{ }}. 
+                            Example: If Excel has "Name" column, use <code class="bg-purple-100 px-1 rounded">{{name}}</code> 
+                            to generate "John.pdf" for each contact.</p>
+                    </div>
+                    
                     <p class="text-xs text-gray-500 mt-2"><i class="fas fa-info-circle mr-1"></i> If both per-user ZIP
                         and common attachment are provided, per-user file takes priority for that specific number.</p>
                 </div>

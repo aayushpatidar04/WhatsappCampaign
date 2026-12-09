@@ -45,10 +45,19 @@ class WhatsAppService
         
         // Fallback to common attachment for all users (if no per-user file found)
         if (!$attachedFile && $campaign->common_attachment_path) {
+            // Generate dynamic filename from template if provided
+            $dynamicFilename = $campaign->common_attachment_filename;
+            if ($campaign->common_attachment_filename_template) {
+                $dynamicFilename = $this->generateDynamicFilename(
+                    $campaign->common_attachment_filename_template,
+                    $variables
+                );
+            }
+            
             // Create a mock file object for the common attachment
             $attachedFile = (object) [
                 'stored_path'       => $campaign->common_attachment_path,
-                'original_filename' => $campaign->common_attachment_filename,
+                'original_filename' => $dynamicFilename,
                 'mime_type'         => $campaign->common_attachment_mime_type,
                 'size_bytes'        => $campaign->common_attachment_size_bytes,
             ];
@@ -311,6 +320,29 @@ class WhatsAppService
             'error'   => $error,
             'code'    => $code,
         ];
+    }
+
+    /**
+     * Generate a dynamic filename from a template using message variables.
+     * Template format: {{variable_name}} - case insensitive, matches Excel column names
+     */
+    protected function generateDynamicFilename(string $template, array $variables): string
+    {
+        // Replace {{variable}} placeholders with actual values
+        $filename = preg_replace_callback('/\{\{([^}]+)\}\}/', function ($matches) use ($variables) {
+            $key = strtolower(trim($matches[1]));
+            return $variables[$key] ?? $matches[0]; // Keep placeholder if variable not found
+        }, $template);
+        
+        // Clean up filename - remove any invalid characters
+        $filename = preg_replace('/[^a-zA-Z0-9._\-]/', '_', $filename);
+        
+        // Ensure it has an extension
+        if (!pathinfo($filename, PATHINFO_EXTENSION)) {
+            $filename .= '.pdf'; // Default extension
+        }
+        
+        return $filename;
     }
 
     protected function mapFailureReason(string $errorMessage, string $errorCode): ?string

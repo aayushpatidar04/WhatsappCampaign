@@ -29,6 +29,7 @@ class Campaign extends Model
         'common_attachment_filename',
         'common_attachment_mime_type',
         'common_attachment_size_bytes',
+        'common_attachment_filename_template',
     ];
 
     protected $casts = [

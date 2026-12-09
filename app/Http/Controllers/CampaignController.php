@@ -50,16 +50,17 @@ class CampaignController extends Controller
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'name'                  => 'required|string|max:255',
-            'description'           => 'nullable|string',
-            'whatsapp_account_id'   => 'nullable|exists:whatsapp_accounts,id',
-            'campaign_template_id'  => 'nullable|exists:campaign_templates,id',
-            'country_code'          => 'nullable|string|max:5',
-            'phone_column'          => 'nullable|required_without:numbers_input|string',
-            'numbers_input'         => 'nullable|required_without:excel_file|string',
-            'excel_file'            => 'nullable|required_without:numbers_input|file|mimes:xlsx,xls,csv|max:10240',
-            'attachment_zip'        => 'nullable|file|mimes:zip|max:51200',
-            'common_attachment'     => 'nullable|file|mimes:pdf,jpg,jpeg,png,mp4,doc,docx|max:51200',
+            'name'                            => 'required|string|max:255',
+            'description'                     => 'nullable|string',
+            'whatsapp_account_id'             => 'nullable|exists:whatsapp_accounts,id',
+            'campaign_template_id'            => 'nullable|exists:campaign_templates,id',
+            'country_code'                    => 'nullable|string|max:5',
+            'phone_column'                    => 'nullable|required_without:numbers_input|string',
+            'numbers_input'                   => 'nullable|required_without:excel_file|string',
+            'excel_file'                      => 'nullable|required_without:numbers_input|file|mimes:xlsx,xls,csv|max:10240',
+            'attachment_zip'                  => 'nullable|file|mimes:zip|max:51200',
+            'common_attachment'               => 'nullable|file|mimes:pdf,jpg,jpeg,png,mp4,doc,docx|max:51200',
+            'common_attachment_filename_template' => 'nullable|string|max:255',
         ]);
 
         if ($validator->fails()) {
@@ -133,20 +134,21 @@ class CampaignController extends Controller
         }
 
         $campaign = \App\Models\Campaign::create([
-            'name'                      => $request->input('name'),
-            'description'               => $request->input('description'),
-            'whatsapp_account_id'       => $request->input('whatsapp_account_id'),
-            'campaign_template_id'      => $request->input('campaign_template_id'),
-            'template_name'             => $template?->name ?? config('whatsapp.template_name'),
-            'language_code'             => $template?->language_code ?? config('whatsapp.language_code'),
-            'status'                    => 'draft',
-            'total_numbers'             => count($rows),
-            'column_mapping'            => $columnMapping,
-            'country_code'              => $countryCode,
-            'common_attachment_path'    => $commonAttachmentData['path'] ?? null,
-            'common_attachment_filename'=> $commonAttachmentData['filename'] ?? null,
-            'common_attachment_mime_type'=> $commonAttachmentData['mime_type'] ?? null,
-            'common_attachment_size_bytes'=> $commonAttachmentData['size_bytes'] ?? null,
+            'name'                              => $request->input('name'),
+            'description'                       => $request->input('description'),
+            'whatsapp_account_id'               => $request->input('whatsapp_account_id'),
+            'campaign_template_id'              => $request->input('campaign_template_id'),
+            'template_name'                     => $template?->name ?? config('whatsapp.template_name'),
+            'language_code'                     => $template?->language_code ?? config('whatsapp.language_code'),
+            'status'                            => 'draft',
+            'total_numbers'                     => count($rows),
+            'column_mapping'                    => $columnMapping,
+            'country_code'                      => $countryCode,
+            'common_attachment_path'            => $commonAttachmentData['path'] ?? null,
+            'common_attachment_filename'        => $commonAttachmentData['filename'] ?? null,
+            'common_attachment_mime_type'       => $commonAttachmentData['mime_type'] ?? null,
+            'common_attachment_size_bytes'      => $commonAttachmentData['size_bytes'] ?? null,
+            'common_attachment_filename_template' => $request->input('common_attachment_filename_template'),
         ]);
 
         $excelPhoneCol = $phoneColumn;
