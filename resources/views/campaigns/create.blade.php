@@ -183,9 +183,9 @@
                         <label class="block text-sm font-medium text-gray-700 mb-1">Dynamic Filename Template (Optional)</label>
                         <input type="text" name="common_attachment_filename_template" value="{{ old('common_attachment_filename_template') }}"
                             class="w-full px-4 py-2 border border-gray-300 rounded-lg"
-                            placeholder="e.g., {{name}}.pdf or {{name}}_{{order_id}}.pdf">
-                        <p class="text-xs text-gray-500 mt-1">Use Excel column names (case-insensitive) wrapped in {{ }}. 
-                            Example: If Excel has "Name" column, use <code class="bg-purple-100 px-1 rounded">{{name}}</code> 
+                            placeholder="e.g., @{{name}}.pdf or @{{name}}_@{{order_id}}.pdf">
+                        <p class="text-xs text-gray-500 mt-1">Use Excel column names (case-insensitive) wrapped in @{{ }}. 
+                            Example: If Excel has "Name" column, use <code class="bg-purple-100 px-1 rounded">@{{name}}</code> 
                             to generate "John.pdf" for each contact.</p>
                     </div>
                     
