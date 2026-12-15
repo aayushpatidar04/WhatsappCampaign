@@ -85,7 +85,11 @@ class WhatsAppService
                         $mediaId = $this->uploadMedia($account, $attachedFile);
                         if ($mediaId) {
                             $param = ['id' => $mediaId];
-                            $param['filename'] = $attachedFile->original_filename ?? ($variables["1"] ?? 'attachment');
+                            // 'filename' is only a valid param for document headers.
+                            // Meta API rejects it on image/video header objects.
+                            if ($template->header_type === 'document') {
+                                $param['filename'] = $attachedFile->original_filename ?? ($variables["1"] ?? 'attachment');
+                            }
                             $headerComponent['parameters'][] = [
                                 'type' => $template->header_type,
                                 $template->header_type => $param,
