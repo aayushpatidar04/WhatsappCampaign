@@ -143,4 +143,19 @@ class MultiTenantAccessTest extends TestCase
         $response->assertStatus(302);
         $response->assertSessionHas('error');
     }
+
+    public function test_exports_with_empty_campaign_do_not_fail_with_division_by_zero(): void
+    {
+        $user = $this->createUser();
+        $campaign = $this->createCampaign($this->createAccount($user, 'PN_X'), 'Empty Campaign');
+
+        $csv = $this->actingAs($user)->get(route('campaigns.export.csv', $campaign));
+        $csv->assertStatus(200);
+
+        $json = $this->actingAs($user)->get(route('campaigns.export.json', $campaign));
+        $json->assertStatus(200);
+        $json->assertJsonPath('summary.delivery_rate', 0);
+        $json->assertJsonPath('summary.read_rate', 0);
+        $json->assertJsonPath('summary.success_rate', 0);
+    }
 }

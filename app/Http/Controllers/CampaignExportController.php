@@ -50,12 +50,18 @@ class CampaignExportController extends Controller
             fputcsv($handle, []);
             fputcsv($handle, ['Metric', 'Count', 'Percentage']);
             $total = $campaign->messages()->count();
+            $sent = $campaign->messages()->where('status', 'sent')->count();
+            $delivered = $campaign->messages()->where('status', 'delivered')->count();
+            $read = $campaign->messages()->where('status', 'read')->count();
+            $failed = $campaign->messages()->where('status', 'failed')->count();
+            $pending = $campaign->pendingMessages()->count();
+            $sentDeliveredRead = $sent + $delivered + $read;
             fputcsv($handle, ['Total Numbers', $total, '100%']);
-            fputcsv($handle, ['Sent', $campaign->messages()->where('status', 'sent')->count(), round((($campaign->messages()->where('status', 'sent')->count() + $campaign->messages()->where('status', 'delivered')->count() + $campaign->messages()->where('status', 'read')->count()) / $total) * 100, 2) . '%']);
-            fputcsv($handle, ['Delivered', $campaign->messages()->where('status', 'delivered')->count(), round((($campaign->messages()->where('status', 'delivered')->count() + $campaign->messages()->where('status', 'read')->count()) / ($campaign->messages()->where('status', 'sent')->count() + $campaign->messages()->where('status', 'delivered')->count() + $campaign->messages()->where('status', 'read')->count())) * 100, 2) . '%']);
-            fputcsv($handle, ['Read', $campaign->messages()->where('status', 'read')->count(), round(($campaign->messages()->where('status', 'read')->count() / ($campaign->messages()->where('status', 'delivered')->count() + $campaign->messages()->where('status', 'read')->count())) * 100, 2) . '%']);
-            fputcsv($handle, ['Failed', $campaign->messages()->where('status', 'failed')->count(), round(($campaign->messages()->where('status', 'failed')->count() / $total) * 100, 2) . '%']);
-            fputcsv($handle, ['Pending', $campaign->pendingMessages()->count(), $total > 0 ? round(($campaign->pendingMessages()->count() / $total) * 100, 2) . '%' : '0%']);
+            fputcsv($handle, ['Sent', $sent, $this->safePercent($sentDeliveredRead, $total)]);
+            fputcsv($handle, ['Delivered', $delivered, $this->safePercent($delivered + $read, $sentDeliveredRead)]);
+            fputcsv($handle, ['Read', $read, $this->safePercent($read, $delivered + $read)]);
+            fputcsv($handle, ['Failed', $failed, $this->safePercent($failed, $total)]);
+            fputcsv($handle, ['Pending', $pending, $this->safePercent($pending, $total)]);
             fputcsv($handle, []);
 
             // Failure Breakdown
@@ -74,7 +80,7 @@ class CampaignExportController extends Controller
                     fputcsv($handle, [
                         $reason,
                         $count,
-                        $campaign->failed_count > 0 ? round(($count / $campaign->failed_count) * 100, 2) . '%' : '0%'
+                        $this->safePercent($count, $failed)
                     ]);
                 }
                 fputcsv($handle, []);
@@ -86,15 +92,15 @@ class CampaignExportController extends Controller
             fputcsv($handle, ['Rate Type', 'Percentage']);
             fputcsv($handle, [
                 'Delivery Rate (Delivered / Sent)',
-                round((($campaign->messages()->where('status', 'delivered')->count() + $campaign->messages()->where('status', 'read')->count()) / ($campaign->messages()->where('status', 'delivered')->count() + $campaign->messages()->where('status', 'read')->count() + $campaign->messages()->where('status', 'sent')->count())) * 100, 2) . '%'
+                $this->safePercent($delivered + $read, $sentDeliveredRead)
             ]);
             fputcsv($handle, [
                 'Read Rate (Read / Delivered)',
-                round(($campaign->messages()->where('status', 'read')->count() / ($campaign->messages()->where('status', 'delivered')->count() + $campaign->messages()->where('status', 'read')->count())) * 100, 2) . '%'
+                $this->safePercent($read, $delivered + $read)
             ]);
             fputcsv($handle, [
                 'Overall Success Rate (Delivered / Total)',
-                round((($campaign->messages()->where('status', 'delivered')->count() + $campaign->messages()->where('status', 'sent')->count() + $campaign->messages()->where('status', 'read')->count()) / $total) * 100, 2) . '%'
+                $this->safePercent($delivered + $read, $total)
             ]);
             fputcsv($handle, []);
 
@@ -142,7 +148,14 @@ class CampaignExportController extends Controller
 
         $filename = 'campaign_' . $campaign->id . '_' . preg_replace('/[^a-zA-Z0-9_-]/', '_', $campaign->name) . '_' . now()->format('Y-m-d_H-i-s') . '.json';
 
-        $data = [
+        $total = $campaign->messages()->count();
+            $sent = $campaign->messages()->where('status', 'sent')->count();
+            $delivered = $campaign->messages()->where('status', 'delivered')->count();
+            $read = $campaign->messages()->where('status', 'read')->count();
+            $failed = $campaign->messages()->where('status', 'failed')->count();
+            $sentDeliveredRead = $sent + $delivered + $read;
+
+            $data = [
             'campaign' => [
                 'id' => $campaign->id,
                 'name' => $campaign->name,
@@ -150,19 +163,19 @@ class CampaignExportController extends Controller
                 'template_name' => $campaign->template_name,
                 'language_code' => $campaign->language_code,
                 'status' => $campaign->status,
-                'total_numbers' => $campaign->messages()->count(),
-                'sent_count' => $campaign->messages()->where('status', 'sent')->count(),
-                'delivered_count' => $campaign->messages()->where('status', 'delivered')->count(),
-                'read_count' => $campaign->messages()->where('status', 'read')->count(),
-                'failed_count' => $campaign->messages()->where('status', 'failed')->count(),
+                'total_numbers' => $total,
+                'sent_count' => $sent,
+                'delivered_count' => $delivered,
+                'read_count' => $read,
+                'failed_count' => $failed,
                 'created_at' => $campaign->created_at->toDateTimeString(),
                 'started_at' => $campaign->started_at?->toDateTimeString(),
                 'completed_at' => $campaign->completed_at?->toDateTimeString(),
             ],
             'summary' => [
-                'delivery_rate' => round(($campaign->messages()->where('status', 'delivered')->count() / ($campaign->messages()->where('status', 'sent')->count() + $campaign->messages()->where('status', 'delivered')->count() + $campaign->messages()->where('status', 'read')->count())) * 100, 2),
-                'read_rate' => round(($campaign->messages()->where('status', 'read')->count() / ($campaign->messages()->where('status', 'delivered')->count() + $campaign->messages()->where('status', 'read')->count())) * 100, 2),
-                'success_rate' => round((($campaign->messages()->where('status', 'delivered')->count() + $campaign->messages()->where('status', 'read')->count()) / $campaign->messages()->count()) * 100, 2),
+                'delivery_rate' => $this->safePercentNumeric($delivered, $sentDeliveredRead),
+                'read_rate' => $this->safePercentNumeric($read, $delivered + $read),
+                'success_rate' => $this->safePercentNumeric($delivered + $read, $total),
             ],
             'failure_breakdown' => $campaign->messages()
                 ->where('status', 'failed')
@@ -191,5 +204,21 @@ class CampaignExportController extends Controller
             'Content-Disposition' => 'attachment; filename="' . $filename . '"',
             'Content-Type' => 'application/json',
         ]);
+    }
+
+    /**
+     * Format a percentage safely, returning '0%' when the denominator is zero.
+     */
+    protected function safePercent(float $numerator, float $denominator): string
+    {
+        return $denominator > 0 ? round(($numerator / $denominator) * 100, 2) . '%' : '0%';
+    }
+
+    /**
+     * Format a percentage as a number safely, returning 0 when the denominator is zero.
+     */
+    protected function safePercentNumeric(float $numerator, float $denominator): float
+    {
+        return $denominator > 0 ? round(($numerator / $denominator) * 100, 2) : 0;
     }
 }
