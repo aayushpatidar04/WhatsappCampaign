@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Concerns\ScopesRecords;
+use App\Models\Campaign;
 use App\Models\CampaignTemplate;
 use App\Models\WhatsappAccount;
 use App\Services\ExcelParserService;
@@ -13,6 +15,8 @@ use Illuminate\Support\Facades\Validator;
 
 class CampaignController extends Controller
 {
+    use ScopesRecords;
+
     protected WhatsAppService $whatsappService;
 
     public function __construct(WhatsAppService $whatsappService)
@@ -22,7 +26,11 @@ class CampaignController extends Controller
 
     public function index()
     {
-        $campaigns = \App\Models\Campaign::with(['account', 'template', 'messages'])->latest()->paginate(10);
+        $campaigns = Campaign::visibleTo(auth()->user())
+            ->with(['account', 'template', 'messages'])
+            ->latest()
+            ->paginate(10);
+
         return view('campaigns.index', compact('campaigns'));
     }
 
@@ -43,7 +51,10 @@ class CampaignController extends Controller
 
     public function create()
     {
-        $accounts = WhatsappAccount::where('is_active', true)->get();
+        $accounts = WhatsappAccount::visibleTo(auth()->user())
+            ->where('is_active', true)
+            ->get();
+
         return view('campaigns.create', compact('accounts'));
     }
 
@@ -52,7 +63,7 @@ class CampaignController extends Controller
         $validator = Validator::make($request->all(), [
             'name'                            => 'required|string|max:255',
             'description'                     => 'nullable|string',
-            'whatsapp_account_id'             => 'nullable|exists:whatsapp_accounts,id',
+            'whatsapp_account_id'             => 'required|exists:whatsapp_accounts,id',
             'campaign_template_id'            => 'nullable|exists:campaign_templates,id',
             'country_code'                    => 'nullable|string|max:5',
             'phone_column'                    => 'nullable|required_without:numbers_input|string',
@@ -67,15 +78,27 @@ class CampaignController extends Controller
             return redirect()->back()->withErrors($validator)->withInput();
         }
 
+        $user = auth()->user();
+
+        $account = WhatsappAccount::visibleTo($user)->find($request->input('whatsapp_account_id'));
+        if (!$account) {
+            return redirect()->back()->with('error', 'Selected WhatsApp account not found.')->withInput();
+        }
+
+        $template = null;
+        if ($request->filled('campaign_template_id')) {
+            $template = CampaignTemplate::visibleTo($user)->find($request->input('campaign_template_id'));
+            if (!$template) {
+                return redirect()->back()->with('error', 'Selected template not found.')->withInput();
+            }
+            if ((int) $template->whatsapp_account_id !== (int) $account->id) {
+                return redirect()->back()->with('error', 'Selected template does not belong to the selected account.')->withInput();
+            }
+        }
+
         $phoneColumn = $request->input('phone_column');
         $countryCode = $request->input('country_code', '91');
         $countryCode = preg_replace('/[^0-9]/', '', $countryCode);
-
-        // Determine template for default template_name/language_code
-        $template = null;
-        if ($request->filled('campaign_template_id')) {
-            $template = CampaignTemplate::find($request->campaign_template_id);
-        }
 
         // Parse numbers and variables
         $rows = [];
@@ -117,11 +140,10 @@ class CampaignController extends Controller
             $mimeType = $file->getMimeType();
             $sizeBytes = $file->getSize();
 
-            // Store in campaign-files/{campaign_id} with a common_ prefix
             $relativeDir = 'campaign-files/common';
             $safeFilename = preg_replace('/[^a-zA-Z0-9._-]/', '_', $originalFilename);
             $storedFilename = 'common_' . uniqid() . '_' . $safeFilename;
-            
+
             $storedPath = $relativeDir . '/' . $storedFilename;
             Storage::disk('local')->put($storedPath, file_get_contents($file->getRealPath()));
 
@@ -136,7 +158,7 @@ class CampaignController extends Controller
         $campaign = \App\Models\Campaign::create([
             'name'                              => $request->input('name'),
             'description'                       => $request->input('description'),
-            'whatsapp_account_id'               => $request->input('whatsapp_account_id'),
+            'whatsapp_account_id'               => $account->id,
             'campaign_template_id'              => $request->input('campaign_template_id'),
             'template_name'                     => $template?->name ?? config('whatsapp.template_name'),
             'language_code'                     => $template?->language_code ?? config('whatsapp.language_code'),
@@ -227,8 +249,9 @@ class CampaignController extends Controller
             ->with('success', 'Campaign created with ' . count($normalizedNumbers) . ' contacts and ' . $attachmentCount . ' file attachment(s). Ready to send!');
     }
 
-    public function show(\App\Models\Campaign $campaign)
+    public function show(Campaign $campaign)
     {
+        $campaign = $this->visibleCampaign($campaign);
         $campaign->load('messages');
         $stats = [
             'pending'          => $campaign->messages()->where('status', 'pending')->count(),
@@ -244,8 +267,10 @@ class CampaignController extends Controller
         return view('campaigns.show', compact('campaign', 'stats'));
     }
 
-    public function send(\App\Models\Campaign $campaign)
+    public function send(Campaign $campaign)
     {
+        $campaign = $this->visibleCampaign($campaign);
+
         if (!$campaign->account) {
             return redirect()->back()->with('error', 'No WhatsApp account configured for this campaign.');
         }
@@ -268,8 +293,9 @@ class CampaignController extends Controller
             ->with('success', 'Campaign is running! Jobs dispatched to queue.');
     }
 
-    public function analytics(\App\Models\Campaign $campaign)
+    public function analytics(Campaign $campaign)
     {
+        $campaign = $this->visibleCampaign($campaign);
         $campaign->load('messages');
 
         $statusBreakdown = $campaign->messages()
@@ -294,8 +320,9 @@ class CampaignController extends Controller
         return view('campaigns.analytics', compact('campaign', 'statusBreakdown', 'failureBreakdown', 'hourlyStats'));
     }
 
-    public function destroy(\App\Models\Campaign $campaign)
+    public function destroy(Campaign $campaign)
     {
+        $campaign = $this->visibleCampaign($campaign);
         $campaign->delete();
         return redirect()->route('campaigns.index')->with('success', 'Campaign deleted.');
     }

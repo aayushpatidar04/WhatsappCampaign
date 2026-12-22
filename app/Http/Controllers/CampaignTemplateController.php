@@ -2,21 +2,30 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Concerns\ScopesRecords;
 use App\Models\CampaignTemplate;
 use App\Models\WhatsappAccount;
 use Illuminate\Http\Request;
 
 class CampaignTemplateController extends Controller
 {
+    use ScopesRecords;
+
     public function index()
     {
-        $templates = CampaignTemplate::with('account')->orderByDesc('created_at')->paginate(20);
+        $templates = CampaignTemplate::visibleTo(auth()->user())
+            ->with('account')
+            ->orderByDesc('created_at')
+            ->paginate(20);
+
         return view('admin.templates.index', compact('templates'));
     }
 
     public function create()
     {
-        $accounts = WhatsappAccount::where('is_active', true)->get();
+        $accounts = WhatsappAccount::visibleTo(auth()->user())
+            ->where('is_active', true)
+            ->get();
         return view('admin.templates.create', compact('accounts'));
     }
 
@@ -36,10 +45,15 @@ class CampaignTemplateController extends Controller
             return redirect()->back()->withErrors($validator)->withInput();
         }
 
+        $account = WhatsappAccount::visibleTo(auth()->user())->find($request->input('whatsapp_account_id'));
+        if (!$account) {
+            return redirect()->back()->withErrors(['whatsapp_account_id' => 'Selected account not found.'])->withInput();
+        }
+
         $bodyVars = array_values(array_filter(array_map('trim', explode(',', (string) $request->input('body_variables_json', '')))));
 
         CampaignTemplate::create([
-            'whatsapp_account_id'  => $request->input('whatsapp_account_id'),
+            'whatsapp_account_id'  => $account->id,
             'name'                 => $request->input('name'),
             'language_code'        => $request->input('language_code', 'en_IN'),
             'header_type'          => $request->input('header_type', 'none'),
@@ -54,12 +68,17 @@ class CampaignTemplateController extends Controller
 
     public function edit(CampaignTemplate $template)
     {
-        $accounts = WhatsappAccount::where('is_active', true)->get();
+        $template = $this->visibleTemplate($template);
+        $accounts = WhatsappAccount::visibleTo(auth()->user())
+            ->where('is_active', true)
+            ->get();
         return view('admin.templates.edit', compact('template', 'accounts'));
     }
 
     public function update(Request $request, CampaignTemplate $template)
     {
+        $template = $this->visibleTemplate($template);
+
         $validator = \Validator::make($request->all(), [
             'whatsapp_account_id'  => 'required|exists:whatsapp_accounts,id',
             'name'                 => 'required|string|max:255',
@@ -74,10 +93,15 @@ class CampaignTemplateController extends Controller
             return redirect()->back()->withErrors($validator)->withInput();
         }
 
+        $account = WhatsappAccount::visibleTo(auth()->user())->find($request->input('whatsapp_account_id'));
+        if (!$account) {
+            return redirect()->back()->withErrors(['whatsapp_account_id' => 'Selected account not found.'])->withInput();
+        }
+
         $bodyVars = array_values(array_filter(array_map('trim', explode(',', (string) $request->input('body_variables_json', '')))));
 
         $template->update([
-            'whatsapp_account_id'  => $request->input('whatsapp_account_id'),
+            'whatsapp_account_id'  => $account->id,
             'name'                 => $request->input('name'),
             'language_code'        => $request->input('language_code', 'en_IN'),
             'header_type'          => $request->input('header_type', 'none'),
@@ -92,6 +116,7 @@ class CampaignTemplateController extends Controller
 
     public function destroy(CampaignTemplate $template)
     {
+        $template = $this->visibleTemplate($template);
         $template->delete();
         return redirect()->route('admin.templates.index')->with('success', 'Template deleted.');
     }

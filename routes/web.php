@@ -6,6 +6,7 @@ use App\Http\Controllers\CampaignExportController;
 use App\Http\Controllers\WhatsAppWebhookController;
 use App\Http\Controllers\WhatsappAccountController;
 use App\Http\Controllers\CampaignTemplateController;
+use App\Http\Controllers\AdminUserController;
 use Illuminate\Support\Facades\Route;
 
 // Auth Routes (No middleware)
@@ -39,5 +40,10 @@ Route::middleware('simple.auth')->group(function () {
         Route::resource('templates', CampaignTemplateController::class);
         Route::get('accounts/{account}/templates', [WhatsappAccountController::class, 'templates'])->name('accounts.templates');
         Route::post('parse-excel', [CampaignController::class, 'parseExcel'])->name('parse-excel');
+    });
+
+    // Admin: User Management (Super Admin only)
+    Route::middleware('super.admin')->prefix('admin')->name('admin.')->group(function () {
+        Route::resource('users', AdminUserController::class);
     });
 });

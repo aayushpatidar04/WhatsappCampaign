@@ -16,6 +16,11 @@
                     <h1 class="text-xl font-bold">WhatsApp Accounts</h1>
                 </div>
                 <div class="flex items-center gap-4">
+                    @if(auth()->user()->isSuperAdmin())
+                        <a href="{{ route('admin.users.index') }}" class="hover:bg-indigo-700 px-4 py-2 rounded-lg transition text-sm">
+                            <i class="fas fa-users mr-1"></i>Users
+                        </a>
+                    @endif
                     <a href="{{ route('admin.templates.index') }}" class="hover:bg-indigo-700 px-4 py-2 rounded-lg transition text-sm">
                         <i class="fas fa-file-alt mr-1"></i>Templates
                     </a>
@@ -50,6 +55,7 @@
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Phone Number ID</th>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">API Version</th>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Owner</th>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
                     </tr>
                 </thead>
@@ -64,6 +70,7 @@
                                     {{ $account->is_active ? 'Active' : 'Inactive' }}
                                 </span>
                             </td>
+                            <td class="px-4 py-3 text-sm">{{ $account->user->name ?? 'N/A' }}</td>
                             <td class="px-4 py-3 flex gap-2">
                                 <a href="{{ route('admin.accounts.edit', $account) }}" class="text-blue-600 hover:text-blue-800 text-sm">
                                     <i class="fas fa-edit mr-1"></i>Edit
@@ -76,7 +83,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" class="px-4 py-8 text-center text-gray-500">No accounts yet. Add your first WhatsApp account.</td></tr>
+                        <tr><td colspan="6" class="px-4 py-8 text-center text-gray-500">No accounts yet. Add your first WhatsApp account.</td></tr>
                     @endforelse
                 </tbody>
             </table>

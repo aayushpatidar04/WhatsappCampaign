@@ -15,9 +15,20 @@
                     <i class="fab fa-whatsapp text-2xl"></i>
                     <h1 class="text-xl font-bold">WhatsApp Campaign Manager</h1>
                 </div>
-                <a href="{{ route('campaigns.create') }}" class="bg-green-700 hover:bg-green-800 px-4 py-2 rounded-lg transition">
-                    <i class="fas fa-plus mr-2"></i>New Campaign
-                </a>
+                <div class="flex items-center gap-3">
+                    @if(auth()->user()->isSuperAdmin())
+                        <a href="{{ route('admin.users.index') }}" class="hover:bg-green-700 px-3 py-2 rounded-lg transition text-sm">
+                            <i class="fas fa-users mr-1"></i>Users
+                        </a>
+                    @endif
+                    <a href="{{ route('campaigns.create') }}" class="bg-green-700 hover:bg-green-800 px-4 py-2 rounded-lg transition text-sm">
+                        <i class="fas fa-plus mr-1"></i>New Campaign
+                    </a>
+                    <span class="text-sm text-green-100 mr-3">{{ auth()->user()->name }}</span>
+                    <form action="{{ route('logout') }}" method="POST" class="inline">@csrf
+                        <button type="submit" class="hover:bg-green-700 px-3 py-2 rounded-lg transition text-sm">Logout</button>
+                    </form>
+                </div>
             </div>
         </div>
     </nav>

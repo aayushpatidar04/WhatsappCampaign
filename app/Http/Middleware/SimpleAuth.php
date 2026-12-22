@@ -10,16 +10,7 @@ class SimpleAuth
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $username = config('app.auth_username');
-        $password = config('app.auth_password');
-
-        // Skip if not configured
-        if (empty($username) || empty($password)) {
-            return $next($request);
-        }
-
-        // Check session auth
-        if (session('auth_logged_in') === true) {
+        if (auth()->check()) {
             return $next($request);
         }
 
@@ -33,7 +24,6 @@ class SimpleAuth
             return $next($request);
         }
 
-        // Redirect to login
         return redirect()->route('login');
     }
 }

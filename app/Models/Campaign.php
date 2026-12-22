@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -93,8 +94,21 @@ class Campaign extends Model
         return $this->messages()->where('failure_reason', 'HEALTH_ERROR');
     }
 
-    public function blockedMessages(): HasMany
+public function blockedMessages(): HasMany
     {
-        return $this->messages()->where('failure_reason', 'BLOCKED');
+        return $this->hasMany(CampaignMessage::class)->where('failure_reason', 'BLOCKED');
+    }
+
+    public function scopeForUser(Builder $query, User $user): Builder
+    {
+        return $query->whereHas(
+            'account',
+            fn (Builder $accountQuery) => $accountQuery->where('user_id', $user->id)
+        );
+    }
+
+    public function scopeVisibleTo(Builder $query, User $user): Builder
+    {
+        return $user->isSuperAdmin() ? $query : $query->forUser($user);
     }
 }

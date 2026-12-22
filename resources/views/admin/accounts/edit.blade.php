@@ -55,6 +55,22 @@
                         <input type="text" name="webhook_verify_token" value="{{ old('webhook_verify_token', $account->webhook_verify_token) }}" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
                     </div>
                 </div>
+
+                @if(isset($users) && $users->isNotEmpty())
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Owner</label>
+                        <select name="user_id" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                            @foreach($users as $user)
+                                <option value="{{ $user->id }}" {{ old('user_id', $account->user_id) == $user->id ? 'selected' : '' }}>
+                                    {{ $user->name }} ({{ $user->email }})
+                                </option>
+                            @endforeach
+                        </select>
+                        @if(!auth()->user()->isSuperAdmin())
+                            <p class="text-xs text-gray-500 mt-1">Only super admins can change ownership.</p>
+                        @endif
+                    </div>
+                @endif
                 <div class="flex items-center gap-2">
                     <input type="checkbox" name="is_active" id="is_active" value="1" {{ $account->is_active ? 'checked' : '' }} class="rounded">
                     <label for="is_active" class="text-sm font-medium text-gray-700">Active</label>

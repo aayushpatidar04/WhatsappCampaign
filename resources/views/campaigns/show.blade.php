@@ -21,8 +21,13 @@
                     <a href="{{ route('campaigns.index') }}" class="hover:bg-green-700 px-4 py-2 rounded-lg transition">
                         <i class="fas fa-arrow-left mr-2"></i>Back
                     </a>
-                    <form action="{{ route('logout') }}" method="POST" class="inline">
-                        @csrf
+                    @if(auth()->user()->isSuperAdmin())
+                        <a href="{{ route('admin.users.index') }}" class="hover:bg-green-700 px-4 py-2 rounded-lg transition text-sm">
+                            <i class="fas fa-users mr-2"></i>Users
+                        </a>
+                    @endif
+                    <span class="text-sm text-green-100 mr-3">{{ auth()->user()->name }}</span>
+                    <form action="{{ route('logout') }}" method="POST" class="inline">@csrf
                         <button type="submit" class="hover:bg-green-700 px-4 py-2 rounded-lg transition">
                             <i class="fas fa-sign-out-alt mr-2"></i>Logout
                         </button>

@@ -2,13 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Concerns\ScopesRecords;
 use App\Models\Campaign;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CampaignExportController extends Controller
 {
+    use ScopesRecords;
+
     public function exportCsv(Campaign $campaign)
     {
+        $campaign = $this->visibleCampaign($campaign);
         $campaign->load('messages');
 
         $filename = 'campaign_' . $campaign->id . '_' . $campaign->name . '_' . now()->format('Y-m-d_H-i-s') . '.csv';
@@ -133,6 +137,7 @@ class CampaignExportController extends Controller
 
     public function exportJson(Campaign $campaign)
     {
+        $campaign = $this->visibleCampaign($campaign);
         $campaign->load('messages');
 
         $filename = 'campaign_' . $campaign->id . '_' . preg_replace('/[^a-zA-Z0-9_-]/', '_', $campaign->name) . '_' . now()->format('Y-m-d_H-i-s') . '.json';

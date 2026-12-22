@@ -35,11 +35,11 @@
                 @csrf
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-2">
-                        <i class="fas fa-user mr-1"></i>Username
+                        <i class="fas fa-envelope mr-1"></i>Email
                     </label>
-                    <input type="text" name="username" required autofocus
+                    <input type="email" name="email" required autofocus value="{{ old('email') }}"
                         class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
-                        placeholder="Enter username">
+                        placeholder="Enter your email">
                 </div>
 
                 <div>

@@ -13,6 +13,11 @@
             <div class="flex items-center justify-between">
                 <h1 class="text-xl font-bold"><i class="fas fa-file-alt mr-2"></i>Campaign Templates</h1>
                 <div class="flex gap-4">
+                    @if(auth()->user()->isSuperAdmin())
+                        <a href="{{ route('admin.users.index') }}" class="hover:bg-teal-700 px-4 py-2 rounded-lg transition text-sm">
+                            <i class="fas fa-users mr-1"></i>Users
+                        </a>
+                    @endif
                     <a href="{{ route('admin.accounts.index') }}" class="hover:bg-teal-700 px-4 py-2 rounded-lg transition text-sm">Accounts</a>
                     <a href="{{ route('campaigns.index') }}" class="hover:bg-teal-700 px-4 py-2 rounded-lg transition text-sm">Campaigns</a>
                     <form action="{{ route('logout') }}" method="POST" class="inline">@csrf
